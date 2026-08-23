@@ -5,6 +5,35 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => localStorage.clear());
 });
 
+test("home conduz a narrativa e mantém a rolagem sem overflow", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: /Seu ritual começa/ }),
+  ).toBeVisible();
+  await expect(page.locator("#ritual")).toBeAttached();
+  await expect(page.locator("#detalhe")).toBeAttached();
+  await expect(page.locator("#curadoria")).toBeAttached();
+
+  await page.mouse.move(320, 240);
+  await expect
+    .poll(() =>
+      page
+        .locator(".home-experience")
+        .evaluate((node) => node.style.getPropertyValue("--pointer-x")),
+    )
+    .toBe("320px");
+
+  await page.getByRole("button", { name: /O detalhe/ }).click();
+  await expect(page.locator("#detalhe")).toBeInViewport();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
 test("filtra o catálogo e mostra estado vazio de busca", async ({ page }) => {
   await page.goto("/catalogo");
   await expect(
